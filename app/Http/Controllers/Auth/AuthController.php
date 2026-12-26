@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Services\Auth\AuthService;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 
 class AuthController extends Controller
@@ -27,11 +29,58 @@ class AuthController extends Controller
                 'id'         => $user->id,
                 'name'       => $user->name,
                 'email'      => $user->email,
-                'first_name' => $user->person->name,
-                'last_name'  => $user->person->last_name,
+                'first_name' => $user->person?->name,
+                'last_name'  => $user->person?->last_name,
+                'league'     => $user->league ? [
+                    'id'          => $user->league->id,
+                    'name'        => $user->league->name,
+                    'slug'        => $user->league->slug,
+                    'description' => $user->league->description,
+                ] : null,
                 'is_active'  => $user->is_active,
                 'created_at' => $user->created_at,
             ],
         ], 201);
     }
+
+    /**
+     * Autentica al usuario y devuelve un token de acceso.
+     */
+    public function login(LoginRequest $request): JsonResponse
+    {
+        try {
+            $result = $this->authService->login($request->validated());
+        } catch (AuthenticationException $e) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Credenciales incorrectas.',
+            ], 401);
+        }
+
+        $user = $result['user'];
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Inicio de sesión exitoso.',
+            'data'    => [
+                'token'      => $result['token'],
+                'token_type' => 'Bearer',
+                'user'       => [
+                    'id'         => $user->id,
+                    'name'       => $user->name,
+                    'email'      => $user->email,
+                    'first_name' => $user->person?->name,
+                    'last_name'  => $user->person?->last_name,
+                    'league'     => $user->league ? [
+                        'id'          => $user->league->id,
+                        'name'        => $user->league->name,
+                        'slug'        => $user->league->slug,
+                        'description' => $user->league->description,
+                    ] : null,
+                    'is_active'  => $user->is_active,
+                ],
+            ],
+        ], 200);
+    }
 }
+

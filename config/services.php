@@ -35,4 +35,20 @@ return [
         ],
     ],
 
+    'openai' => [
+        'api_key'  => env('OPENAI_API_KEY'),
+        'base_url' => env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
+    ],
+
+    'recraft' => [
+        'api_key'  => env('RECRAFT_API_KEY'),
+        'base_url' => env('RECRAFT_BASE_URL', 'https://external.api.recraft.ai/v1'),
+    ],
+
+    'supabase' => [
+        'url'         => env('SUPABASE_URL'),
+        'service_key' => env('SUPABASE_SERVICE_KEY'),
+        'bucket'      => env('SUPABASE_STORAGE_BUCKET', 'team-logos'),
+    ],
+
 ];

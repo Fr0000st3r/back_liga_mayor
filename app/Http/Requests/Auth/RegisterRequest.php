@@ -14,11 +14,13 @@ class RegisterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name'       => ['required', 'string', 'max:100', 'unique:users,name'],
-            'email'      => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password'   => ['required', 'string', 'min:8', 'confirmed'],
-            'first_name' => ['required', 'string', 'max:100'],
-            'last_name'  => ['required', 'string', 'max:100'],
+            'name'               => ['required', 'string', 'max:100', 'unique:users,name'],
+            'email'              => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password'           => ['required', 'string', 'min:8', 'confirmed'],
+            'first_name'         => ['required', 'string', 'max:100'],
+            'last_name'          => ['required', 'string', 'max:100'],
+            'league_name'        => ['nullable', 'string', 'min:3', 'max:100', 'unique:leagues,name'],
+            'league_description' => ['nullable', 'string', 'max:500'],
         ];
     }
 

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class League extends Model
 {
@@ -31,6 +32,11 @@ class League extends Model
         return $this->hasMany(LeagueMember::class);
     }
 
+    public function venue(): HasOne
+    {
+        return $this->hasOne(Venue::class);
+    }
+
     public function venues(): HasMany
     {
         return $this->hasMany(Venue::class);
@@ -44,5 +50,10 @@ class League extends Model
     public function categories(): HasMany
     {
         return $this->hasMany(Category::class);
+    }
+
+    public function tournaments(): HasMany
+    {
+        return $this->hasMany(Tournament::class);
     }
 }

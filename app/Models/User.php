@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use Notifiable;
+    use HasApiTokens, Notifiable;
 
     protected $fillable = [
         'user_type_id',
@@ -40,6 +41,11 @@ class User extends Authenticatable
     public function person(): HasOne
     {
         return $this->hasOne(Person::class);
+    }
+
+    public function league(): HasOne
+    {
+        return $this->hasOne(League::class, 'owner_id');
     }
 
     public function ownedLeagues(): HasMany
