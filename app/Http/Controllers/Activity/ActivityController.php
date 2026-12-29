@@ -52,10 +52,27 @@ class ActivityController extends Controller
         }
 
         $user = $request->user();
+        $userLeagueId = $user?->league?->id;
+
+        if (
+            isset($validated['league_id'])
+            && $user?->user_type_id === 3
+            && (int) $validated['league_id'] !== (int) $userLeagueId
+        ) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'No autorizado para registrar actividad en esta liga.',
+            ], 403);
+        }
+
+        $resolvedLeagueId = ($user?->user_type_id === 3)
+            ? $userLeagueId
+            : ($validated['league_id'] ?? $userLeagueId);
+
         $this->tracker->track(
             eventName: $validated['event_name'],
             user: $user,
-            leagueId: $validated['league_id'] ?? $user?->league?->id,
+            leagueId: $resolvedLeagueId,
             section: $validated['section'] ?? null,
             metadata: $validated['metadata'] ?? [],
             request: $request,

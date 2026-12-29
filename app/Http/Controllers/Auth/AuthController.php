@@ -9,6 +9,8 @@ use App\Services\Activity\ActivityTracker;
 use App\Services\Auth\AuthService;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -110,6 +112,25 @@ class AuthController extends Controller
                     'is_active'  => $user->is_active,
                 ],
             ],
+        ], 200);
+    }
+
+    /**
+     * Cierra la sesión actual revocando el token de acceso en uso.
+     */
+    public function logout(Request $request): JsonResponse
+    {
+        $token = $request->user()?->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        } else {
+            $request->user()?->tokens()->delete();
+        }
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Sesión cerrada exitosamente.',
         ], 200);
     }
 }

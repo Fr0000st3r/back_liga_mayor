@@ -80,25 +80,17 @@ class ActivityTracker
 
     /**
      * Verifica si un usuario tiene acceso a /admin/actividad.
+     * Solo autoriza por correo electrónico exacto configurado en ACTIVITY_ADMIN_EMAILS.
      */
     public function isAdmin(?User $user): bool
     {
-        if (! $user) {
+        if (! $user || empty($user->email)) {
             return false;
         }
 
         $emails = config('activity.admin_emails', []);
-        $usernames = config('activity.admin_usernames', []);
 
-        if (in_array(strtolower((string) $user->email), $emails, true)) {
-            return true;
-        }
-
-        if (in_array(strtolower((string) $user->name), $usernames, true)) {
-            return true;
-        }
-
-        return false;
+        return in_array(strtolower(trim((string) $user->email)), $emails, true);
     }
 
     /**

@@ -78,7 +78,7 @@ class DataCleanupController extends Controller
         } catch (Throwable $e) {
             return response()->json([
                 'status'  => false,
-                'message' => 'Error al limpiar los registros: ' . $e->getMessage(),
+                'message' => 'Error al limpiar los registros.',
             ], 500);
         } finally {
             Schema::enableForeignKeyConstraints();

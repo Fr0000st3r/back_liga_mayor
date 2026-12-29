@@ -4,7 +4,6 @@ use App\Http\Controllers\Activity\ActivityController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\Category\CategoryController;
-use App\Http\Controllers\Dev\DataCleanupController;
 use App\Http\Controllers\League\LeagueController;
 use App\Http\Controllers\Player\PlayerController;
 use App\Http\Controllers\Team\TeamController;
@@ -16,17 +15,20 @@ use App\Http\Controllers\Venue\VenueController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
-    Route::post('/register', [AuthController::class, 'register']);
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,10');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 });
 
 Route::middleware('auth:sanctum')->group(function () {
+    // Autenticación
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+
     // Onboarding por sección
     Route::get('/me/onboardings', [OnboardingController::class, 'index']);
     Route::put('/me/onboardings/{tourKey}', [OnboardingController::class, 'upsert']);
 
     // Seguimiento de actividad (soporte y aprendizaje del piloto)
-    Route::post('/activity/events', [ActivityController::class, 'store']);
+    Route::post('/activity/events', [ActivityController::class, 'store'])->middleware('throttle:60,1');
     Route::get('/admin/activity', [ActivityController::class, 'index']);
 
     // League (1 Cuenta = 1 Liga)
@@ -81,9 +83,5 @@ Route::middleware('auth:sanctum')->group(function () {
     // Matches (Partidos)
     Route::post('/matches/{matchId}/score', [MatchController::class, 'recordScore']);
 });
-
-// Endpoint provisional de limpieza de datos para pruebas
-Route::match(['get', 'post', 'delete'], '/dev/clean-data', [DataCleanupController::class, 'clean']);
-Route::match(['get', 'post', 'delete'], '/testing/clean-data', [DataCleanupController::class, 'clean']);
 
 

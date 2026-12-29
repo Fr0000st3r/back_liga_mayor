@@ -148,11 +148,28 @@ class TeamController extends Controller
     }
 
     /**
-     * Sirve el archivo de logo del equipo a través de la API (redirecciona si vive en R2/CDN).
+     * Sirve el archivo de logo del equipo a través de la API (redirecciona si vive en R2/CDN),
+     * validando que el equipo pertenezca a la liga del usuario autenticado.
      */
-    public function logoImage(int $teamId)
+    public function logoImage(int $teamId, Request $request)
     {
-        $team = \App\Models\Team::findOrFail($teamId);
+        $user = $request->user();
+        $team = \App\Models\Team::with('league')->findOrFail($teamId);
+
+        if (! $user || ! in_array($user->user_type_id, [1, 2, 3], true)) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'No tienes permisos para realizar esta acción.',
+            ], 403);
+        }
+
+        if ($user->user_type_id === 3 && $team->league?->owner_id !== $user->id) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'No tienes permisos para acceder al logo de este equipo.',
+            ], 403);
+        }
+
         if (! $team->logo_url) {
             abort(404);
         }
@@ -162,9 +179,10 @@ class TeamController extends Controller
         }
 
         $relativePath = ltrim(str_replace('/storage/', '', parse_url($team->logo_url, PHP_URL_PATH) ?? ''), '/');
-        $fullPath = storage_path('app/public/' . $relativePath);
+        $publicRoot = realpath(storage_path('app/public'));
+        $fullPath = realpath(storage_path('app/public/' . $relativePath));
 
-        if (! file_exists($fullPath)) {
+        if (! $publicRoot || ! $fullPath || ! str_starts_with($fullPath, $publicRoot . DIRECTORY_SEPARATOR) || ! is_file($fullPath)) {
             abort(404);
         }
 
