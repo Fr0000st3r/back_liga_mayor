@@ -5,6 +5,7 @@ namespace App\Http\Controllers\League;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\League\StoreLeagueRequest;
 use App\Http\Requests\League\UpdateLeagueRequest;
+use App\Services\Activity\ActivityTracker;
 use App\Services\League\LeagueService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -15,6 +16,7 @@ class LeagueController extends Controller
 {
     public function __construct(
         private readonly LeagueService $leagueService,
+        private readonly ActivityTracker $activityTracker,
     ) {}
 
     /**
@@ -54,6 +56,15 @@ class LeagueController extends Controller
                 'message' => $e->getMessage(),
             ], 422);
         }
+
+        $this->activityTracker->track(
+            eventName: 'league_settings_changed',
+            user: $request->user(),
+            leagueId: $league->id,
+            section: 'configuracion',
+            metadata: ['league_id' => $league->id],
+            request: $request,
+        );
 
         return response()->json([
             'status'  => true,

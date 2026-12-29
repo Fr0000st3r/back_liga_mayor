@@ -19,6 +19,8 @@ class User extends Authenticatable
         'email',
         'password',
         'is_active',
+        'first_login_at',
+        'last_seen_at',
     ];
 
     protected $hidden = [
@@ -30,6 +32,8 @@ class User extends Authenticatable
         'email_verified'  => 'datetime',
         'is_active'       => 'boolean',
         'password'        => 'hashed',
+        'first_login_at'  => 'datetime',
+        'last_seen_at'    => 'datetime',
     ];
 
     // Relationships

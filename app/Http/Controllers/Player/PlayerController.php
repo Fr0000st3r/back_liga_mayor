@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Player;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Player\StorePlayerRequest;
 use App\Http\Requests\Player\UpdatePlayerRequest;
+use App\Services\Activity\ActivityTracker;
 use App\Services\Player\PlayerService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +15,7 @@ class PlayerController extends Controller
 {
     public function __construct(
         private readonly PlayerService $playerService,
+        private readonly ActivityTracker $activityTracker,
     ) {}
 
     /**
@@ -58,6 +60,14 @@ class PlayerController extends Controller
             ], 403);
         }
 
+        $this->activityTracker->track(
+            eventName: 'player_created',
+            user: $request->user(),
+            section: 'equipos',
+            metadata: ['player_id' => $player->id, 'team_id' => $player->team_id],
+            request: $request,
+        );
+
         return response()->json([
             'status'  => true,
             'message' => 'Jugador registrado exitosamente.',
@@ -83,6 +93,14 @@ class PlayerController extends Controller
                 'message' => $e->getMessage(),
             ], 403);
         }
+
+        $this->activityTracker->track(
+            eventName: 'player_edited',
+            user: $request->user(),
+            section: 'equipos',
+            metadata: ['player_id' => $player->id, 'team_id' => $player->team_id],
+            request: $request,
+        );
 
         return response()->json([
             'status'  => true,

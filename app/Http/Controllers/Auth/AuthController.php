@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Services\Activity\ActivityTracker;
 use App\Services\Auth\AuthService;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +14,7 @@ class AuthController extends Controller
 {
     public function __construct(
         private readonly AuthService $authService,
+        private readonly ActivityTracker $activityTracker,
     ) {}
 
     /**
@@ -51,6 +53,16 @@ class AuthController extends Controller
         try {
             $result = $this->authService->login($request->validated());
         } catch (AuthenticationException $e) {
+            $identifier = $request->input('email') ?? $request->input('username') ?? $request->input('name');
+            $this->activityTracker->track(
+                eventName: 'login_failed',
+                section: 'login',
+                metadata: [
+                    'identifier' => is_string($identifier) ? mb_substr($identifier, 0, 80) : null,
+                ],
+                request: $request,
+            );
+
             return response()->json([
                 'status'  => false,
                 'message' => 'Credenciales incorrectas.',
@@ -58,6 +70,24 @@ class AuthController extends Controller
         }
 
         $user = $result['user'];
+
+        if (! $user->first_login_at) {
+            $user->forceFill(['first_login_at' => now()])->saveQuietly();
+            $this->activityTracker->track(
+                eventName: 'first_login',
+                user: $user,
+                section: 'login',
+                metadata: ['role' => 'director'],
+                request: $request,
+            );
+        }
+
+        $this->activityTracker->track(
+            eventName: 'login_success',
+            user: $user,
+            section: 'login',
+            request: $request,
+        );
 
         return response()->json([
             'status'  => true,

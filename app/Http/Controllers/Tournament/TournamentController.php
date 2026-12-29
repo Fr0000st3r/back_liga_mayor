@@ -8,6 +8,7 @@ use App\Http\Requests\Tournament\DrawRoundRequest;
 use App\Http\Requests\Tournament\GenerateFixtureRequest;
 use App\Http\Requests\Tournament\StoreTournamentRequest;
 use App\Http\Requests\Tournament\UpdateTournamentRequest;
+use App\Services\Activity\ActivityTracker;
 use App\Services\Tournament\FixtureService;
 use App\Services\Tournament\TournamentService;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -20,6 +21,7 @@ class TournamentController extends Controller
     public function __construct(
         private readonly TournamentService $tournamentService,
         private readonly FixtureService $fixtureService,
+        private readonly ActivityTracker $activityTracker,
     ) {}
 
     /**
@@ -329,6 +331,15 @@ class TournamentController extends Controller
                 'message' => $e->getMessage(),
             ], 422);
         }
+
+        $this->activityTracker->track(
+            eventName: 'rules_changed',
+            user: $request->user(),
+            leagueId: $tournament->league_id,
+            section: 'configuracion',
+            metadata: ['tournament_id' => $tournament->id],
+            request: $request,
+        );
 
         return response()->json([
             'status'  => true,

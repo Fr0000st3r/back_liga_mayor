@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Activity\ActivityController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\Category\CategoryController;
@@ -23,6 +24,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // Onboarding por sección
     Route::get('/me/onboardings', [OnboardingController::class, 'index']);
     Route::put('/me/onboardings/{tourKey}', [OnboardingController::class, 'upsert']);
+
+    // Seguimiento de actividad (soporte y aprendizaje del piloto)
+    Route::post('/activity/events', [ActivityController::class, 'store']);
+    Route::get('/admin/activity', [ActivityController::class, 'index']);
 
     // League (1 Cuenta = 1 Liga)
     Route::get('/league', [LeagueController::class, 'showMyLeague']);

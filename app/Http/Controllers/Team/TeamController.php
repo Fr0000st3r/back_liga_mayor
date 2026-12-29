@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Team;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Team\StoreTeamRequest;
+use App\Services\Activity\ActivityTracker;
 use App\Services\Team\TeamService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -15,6 +16,7 @@ class TeamController extends Controller
 {
     public function __construct(
         private readonly TeamService $teamService,
+        private readonly ActivityTracker $activityTracker,
     ) {}
 
     /**
@@ -85,6 +87,15 @@ class TeamController extends Controller
                 'message' => $e->getMessage(),
             ], 422);
         }
+
+        $this->activityTracker->track(
+            eventName: 'team_created',
+            user: $request->user(),
+            leagueId: $team->league_id,
+            section: 'equipos',
+            metadata: ['team_id' => $team->id, 'team_name' => $team->name],
+            request: $request,
+        );
 
         return response()->json([
             'status'  => true,

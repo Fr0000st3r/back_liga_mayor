@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Tournament;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tournament\RecordMatchScoreRequest;
+use App\Models\TournamentMatch;
+use App\Services\Activity\ActivityTracker;
 use App\Services\Tournament\MatchService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +16,7 @@ class MatchController extends Controller
 {
     public function __construct(
         private readonly MatchService $matchService,
+        private readonly ActivityTracker $activityTracker,
     ) {}
 
     /**
@@ -57,6 +60,9 @@ class MatchController extends Controller
      */
     public function recordScore(int $matchId, RecordMatchScoreRequest $request): JsonResponse
     {
+        $existing = TournamentMatch::find($matchId);
+        $wasFinished = $existing?->status === 'finished';
+
         try {
             $match = $this->matchService->recordScore(
                 $matchId,
@@ -64,16 +70,49 @@ class MatchController extends Controller
                 $request->user(),
             );
         } catch (AuthorizationException $e) {
+            $this->activityTracker->track(
+                eventName: 'api_error',
+                user: $request->user(),
+                leagueId: $existing?->league_id,
+                section: 'fixture',
+                metadata: ['action' => 'record_score', 'match_id' => $matchId, 'code' => 403],
+                request: $request,
+            );
+
             return response()->json([
                 'status'  => false,
                 'message' => $e->getMessage(),
             ], 403);
         } catch (InvalidArgumentException $e) {
+            $this->activityTracker->track(
+                eventName: 'api_error',
+                user: $request->user(),
+                leagueId: $existing?->league_id,
+                section: 'fixture',
+                metadata: ['action' => 'record_score', 'match_id' => $matchId, 'code' => 422],
+                request: $request,
+            );
+
             return response()->json([
                 'status'  => false,
                 'message' => $e->getMessage(),
             ], 422);
         }
+
+        $this->activityTracker->track(
+            eventName: $wasFinished ? 'score_edited' : 'score_saved',
+            user: $request->user(),
+            leagueId: $match->league_id,
+            section: 'fixture',
+            metadata: [
+                'tournament_id' => $match->tournament_id,
+                'match_id'      => $match->id,
+                'round'         => $match->round,
+                'local_score'   => $match->local_score,
+                'visitor_score' => $match->visitor_score,
+            ],
+            request: $request,
+        );
 
         return response()->json([
             'status'  => true,
